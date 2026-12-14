@@ -4,8 +4,26 @@ using System.IO;
 
 class Program
 {
-  
-    const string PROJE_YOLU = @"/Users/zehrairemuzunoglu/Desktop/HibritGuvenlik";
+    // Proje kök klasörü (içinde Model/tahmin_et.py olan klasör).
+    // Önce HIBRIT_PROJE_YOLU ortam değişkenine, yoksa programın çalıştığı klasörden yukarı doğru bakılır.
+    static readonly string PROJE_YOLU = ProjeYolunuBul();
+
+    static string ProjeYolunuBul()
+    {
+        string? ortam = Environment.GetEnvironmentVariable("HIBRIT_PROJE_YOLU");
+        if (!string.IsNullOrEmpty(ortam)) return ortam;
+
+        foreach (string baslangic in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
+        {
+            DirectoryInfo? klasor = new DirectoryInfo(baslangic);
+            while (klasor != null)
+            {
+                if (File.Exists(Path.Combine(klasor.FullName, "Model", "tahmin_et.py"))) return klasor.FullName;
+                klasor = klasor.Parent;
+            }
+        }
+        return Directory.GetCurrentDirectory();
+    }
 
     static void Main(string[] args)
     {
@@ -16,11 +34,11 @@ class Program
         Console.ResetColor();
 
        
-        if (!Directory.Exists(PROJE_YOLU))
+        if (!File.Exists(Path.Combine(PROJE_YOLU, "Model", "tahmin_et.py")))
         {
             Console.ForegroundColor = ConsoleColor.Red;
             Console.WriteLine($"[HATA] Belirtilen klasör bulunamadı:\n{PROJE_YOLU}");
-            Console.WriteLine("Lütfen Program.cs içindeki PROJE_YOLU satırını düzeltin.");
+            Console.WriteLine("Programı proje klasöründen çalıştırın ya da HIBRIT_PROJE_YOLU ortam değişkenini ayarlayın.");
             return;
         }
 
@@ -50,7 +68,9 @@ class Program
 
         ProcessStartInfo start = new ProcessStartInfo();
         start.FileName = pythonYolu;
-        start.Arguments = $"\"{scriptYolu}\" \"{metin}\"";
+        // ArgumentList her argümanı ayrı ve güvenli biçimde geçirir; metindeki tırnak işaretleri komutu bozamaz.
+        start.ArgumentList.Add(scriptYolu);
+        start.ArgumentList.Add(metin);
         start.UseShellExecute = false;
         start.RedirectStandardOutput = true;
         start.RedirectStandardError = true;

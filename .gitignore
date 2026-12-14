@@ -9,3 +9,5 @@ bin/
 obj/
 .vscode/
 *.DS_Store
+# macOS
+.DS_Store
